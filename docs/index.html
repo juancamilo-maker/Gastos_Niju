@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="es-CO">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Gastos</title>
+  <meta name="description" content="Control de gastos, ingresos y deudas">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#B3261E">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Gastos">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icono-192.png">
+  <link rel="apple-touch-icon" href="icons/icono-iphone-180.png">
+  <link rel="stylesheet" href="css/estilos.css">
+  <script src="js/tema.js"></script>
+</head>
+<body>
+  <header class="barra">
+    <h1 id="titulo">Registrar gasto</h1>
+    <button id="estado" class="estado" type="button" aria-live="polite"></button>
+  </header>
+
+  <main>
+    <!-- REGISTRAR / EDITAR -->
+    <section id="p-registrar" class="pantalla">
+      <form id="form-gasto" novalidate>
+        <fieldset id="clases" class="campo">
+          <legend class="oculto">Qué quieres registrar</legend>
+          <div class="opciones tres">
+            <label class="opcion"><input type="radio" name="clase" value="gasto" checked><span>Gasto</span></label>
+            <label class="opcion"><input type="radio" name="clase" value="ingreso"><span>Ingreso</span></label>
+            <label class="opcion"><input type="radio" name="clase" value="abono"><span>Abono a deuda</span></label>
+          </div>
+        </fieldset>
+
+        <div id="sin-deudas" class="tarjeta" hidden>
+          <p>Primero agrega la deuda a la que quieres abonar.</p>
+          <button id="ir-deudas" class="boton" type="button">Agregar una deuda</button>
+        </div>
+
+        <label class="campo" data-solo="abono"><span>Deuda</span>
+          <select id="deuda-abono"></select></label>
+
+        <label class="campo monto">
+          <span>Monto (COP)</span>
+          <span class="monto-caja"><b aria-hidden="true">$</b>
+            <input id="monto" class="js-monto" type="text" inputmode="numeric" autocomplete="off" placeholder="0" maxlength="11"></span>
+        </label>
+
+        <label class="campo"><span>Fecha</span>
+          <input id="fecha" type="date" min="2000-01-01" max="2099-12-31"></label>
+
+        <div class="campo" data-solo="abono">
+          <label class="campo"><span>De ese monto, ¿cuánto es interés?</span>
+            <input id="interes" class="js-monto" type="text" inputmode="numeric" autocomplete="off" placeholder="0" maxlength="11"></label>
+          <p id="interes-ayuda" class="ayuda" aria-live="polite"></p>
+        </div>
+
+        <fieldset class="campo" data-solo="gasto ingreso">
+          <legend>Categoría</legend>
+          <div id="categorias" class="opciones"></div>
+        </fieldset>
+
+        <label class="campo"><span>Descripción (opcional)</span>
+          <input id="descripcion" type="text" maxlength="120" autocomplete="off" placeholder="Ej.: mercado de la semana"></label>
+
+        <label class="campo" data-solo="gasto abono"><span>Medio de pago</span>
+          <select id="medio"></select></label>
+
+        <label id="campo-tarjeta" class="campo"><span>¿Con cuál tarjeta?</span>
+          <select id="deuda-tarjeta"></select></label>
+
+        <p id="error-gasto" class="error" role="alert" hidden></p>
+        <button id="guardar" class="boton principal" type="submit">Guardar gasto</button>
+        <button id="cancelar" class="boton" type="button" hidden>Cancelar edición</button>
+      </form>
+    </section>
+
+    <!-- LISTA -->
+    <section id="p-gastos" class="pantalla" hidden>
+      <div id="lista" class="lista"></div>
+      <button id="ver-mas" class="boton" type="button" hidden>Ver más</button>
+    </section>
+
+    <!-- RESUMEN -->
+    <section id="p-resumen" class="pantalla" hidden>
+      <div class="mes">
+        <button id="mes-antes" class="boton cuadrado" type="button" aria-label="Mes anterior">‹</button>
+        <h2 id="mes-nombre"></h2>
+        <button id="mes-despues" class="boton cuadrado" type="button" aria-label="Mes siguiente">›</button>
+      </div>
+      <div class="tarjeta total">
+        <span>Disponible del mes</span>
+        <strong id="disponible"></strong>
+        <span>Ingresos, menos abonos a deudas y gastos que no pagaste con tarjeta de crédito.</span>
+      </div>
+      <dl class="tarjeta cifras">
+        <div><dt>Ingresos</dt><dd id="total-ingresos"></dd></div>
+        <div><dt>Gastos</dt><dd id="total-gastos"></dd></div>
+        <div><dt>De esos gastos, abonos a deudas</dt><dd id="total-abonos"></dd></div>
+      </dl>
+      <div class="tarjeta">
+        <h3>Distribución de gastos</h3>
+        <div id="dona"></div>
+        <ul id="grafica" class="leyenda"></ul>
+      </div>
+      <div class="tarjeta">
+        <h3>Comparación mes a mes</h3>
+        <div id="lineas" class="lineas-caja"></div>
+        <p id="lineas-ayuda" class="ayuda" role="status"></p>
+        <fieldset class="campo">
+          <legend>Qué quieres ver</legend>
+          <div id="comparar" class="casillas"></div>
+        </fieldset>
+        <details id="lineas-detalle">
+          <summary>Ver los valores en una tabla</summary>
+          <table id="lineas-tabla"></table>
+        </details>
+      </div>
+    </section>
+
+    <!-- DEUDAS -->
+    <section id="p-deudas" class="pantalla" hidden>
+      <form id="form-deuda" class="tarjeta" novalidate hidden>
+        <h3 id="deuda-titulo"></h3>
+        <label class="campo"><span>Nombre (sin números de tarjeta ni de cuenta)</span>
+          <input id="e-nombre" type="text" maxlength="30" autocomplete="off" placeholder="Ej.: Tarjeta 1"></label>
+        <fieldset class="campo">
+          <legend>Clase</legend>
+          <div class="opciones dos">
+            <label class="opcion"><input type="radio" name="e-clase" value="Tarjeta"><span>Tarjeta de crédito</span></label>
+            <label class="opcion"><input type="radio" name="e-clase" value="Crédito"><span>Crédito</span></label>
+          </div>
+        </fieldset>
+        <label class="campo"><span>Saldo que debes en la fecha de inicio (COP)</span>
+          <input id="e-saldo" class="js-monto" type="text" inputmode="numeric" autocomplete="off" placeholder="0" maxlength="11"></label>
+        <label class="campo"><span>Interés efectivo anual (% E.A.)</span>
+          <input id="e-tasa" type="text" inputmode="decimal" autocomplete="off" placeholder="Ej.: 24,5" maxlength="6"></label>
+        <label class="campo"><span>Plazo que falta, en meses</span>
+          <input id="e-plazo" type="text" inputmode="numeric" autocomplete="off" placeholder="Ej.: 36" maxlength="3"></label>
+        <label class="campo"><span>Fecha de inicio</span>
+          <input id="e-fecha" type="date" min="2000-01-01" max="2099-12-31"></label>
+        <p id="error-deuda" class="error" role="alert" hidden></p>
+        <button class="boton principal" type="submit">Guardar deuda</button>
+        <button id="e-cancelar" class="boton" type="button">Cancelar</button>
+      </form>
+      <button id="nueva-deuda" class="boton principal" type="button">Agregar deuda</button>
+      <div id="lista-deudas" class="lista"></div>
+      <p class="ayuda">La cuota y los intereses son estimaciones. No incluyen seguros, cuota de manejo ni mora: confirma con tu extracto.</p>
+    </section>
+
+    <!-- AJUSTES -->
+    <section id="p-ajustes" class="pantalla" hidden>
+      <form id="form-config" class="tarjeta" novalidate>
+        <h3>Conexión con la hoja</h3>
+        <p class="ayuda">Estos datos se guardan solo en este celular.</p>
+        <label class="campo"><span>URL de la aplicación web</span>
+          <input id="c-url" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
+        <label class="campo"><span>Token secreto</span>
+          <input id="c-token" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        <label class="campo"><span>Tu alias (corto, sin nombre completo)</span>
+          <input id="c-alias" type="text" maxlength="20" autocomplete="off" placeholder="Ej.: A"></label>
+        <p id="error-config" class="error" role="alert" hidden></p>
+        <button class="boton principal" type="submit">Guardar y conectar</button>
+        <p id="estado-detalle" class="ayuda" role="status"></p>
+      </form>
+
+      <div class="tarjeta">
+        <h3>Categorías de gasto</h3>
+        <p class="ayuda">Son las mismas en ambos celulares. Al renombrar una, también cambian sus movimientos anteriores.</p>
+        <ul id="editar-categorias" class="filas"></ul>
+        <button id="nueva-categoria" class="boton" type="button">Agregar categoría de gasto</button>
+      </div>
+
+      <div class="tarjeta">
+        <h3>Categorías de ingreso</h3>
+        <ul id="editar-categorias-ingreso" class="filas"></ul>
+        <button id="nueva-categoria-ingreso" class="boton" type="button">Agregar categoría de ingreso</button>
+      </div>
+
+      <div class="tarjeta">
+        <h3>Apariencia</h3>
+        <div id="temas" class="opciones tres">
+          <label class="opcion"><input type="radio" name="tema" value="auto"><span>Automático</span></label>
+          <label class="opcion"><input type="radio" name="tema" value="claro"><span>Claro</span></label>
+          <label class="opcion"><input type="radio" name="tema" value="oscuro"><span>Oscuro</span></label>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="menu" aria-label="Secciones">
+    <button type="button" data-ir="registrar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Registrar</button>
+    <button type="button" data-ir="gastos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h9"/></svg>Historial</button>
+    <button type="button" data-ir="resumen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 19v-6M12 19V5M18 19v-9"/></svg>Resumen</button>
+    <button type="button" data-ir="deudas"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M4 10.5h16"/></svg>Deudas</button>
+    <button type="button" data-ir="ajustes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/></svg>Ajustes</button>
+  </nav>
+
+  <dialog id="dialogo" aria-labelledby="d-titulo">
+    <form id="d-form" method="dialog" novalidate>
+      <h2 id="d-titulo"></h2>
+      <p id="d-texto"></p>
+      <input id="d-entrada" type="text" maxlength="30" autocomplete="off" aria-labelledby="d-titulo">
+      <p id="d-error" class="error" role="alert" hidden></p>
+      <button id="d-aceptar" class="boton principal" type="submit"></button>
+      <button id="d-cancelar" class="boton" type="button">Cancelar</button>
+    </form>
+  </dialog>
+  <div id="aviso" class="aviso" role="status" hidden></div>
+
+  <script src="js/reglas.js"></script>
+  <script src="js/deudas.js"></script>
+  <script src="js/datos.js"></script>
+  <script src="js/graficos.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
